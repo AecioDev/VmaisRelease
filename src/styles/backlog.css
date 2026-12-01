@@ -1,0 +1,247 @@
+/* Estilos específicos da rota /backlog (complementam release.css) */
+
+.bl-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 28px;
+  padding: 16px 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.bl-search {
+  flex: 1 1 260px;
+  min-width: 0;
+  padding: 10px 14px;
+  font-family: var(--font-body);
+  font-size: 16px;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.bl-search:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+
+.bl-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bl-filter {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.bl-filter:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.bl-filter[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--hero-fg);
+}
+:root[data-theme="dark"] .bl-filter[aria-pressed="true"] {
+  color: var(--hero-bg);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .bl-filter[aria-pressed="true"] {
+    color: var(--hero-bg);
+  }
+}
+
+.bl-count {
+  width: 100%;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.bl-subgroup {
+  margin-top: 26px;
+}
+.bl-subgroup:first-of-type {
+  margin-top: 0;
+}
+.bl-subgroup-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.bl-subgroup-head h3 {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.bl-subgroup-head span {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.bl-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bl-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: var(--fg);
+  text-decoration: none;
+  transition: border-color 0.12s ease;
+}
+.bl-card:hover,
+.bl-card:focus-visible {
+  border-color: var(--accent);
+}
+
+.bl-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.bl-code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 2px 9px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.bl-title {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--fg);
+}
+
+.bl-excerpt {
+  font-size: 15px;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.bl-meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 13.5px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.bl-empty {
+  margin-top: 24px;
+  padding: 24px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  color: var(--muted);
+}
+
+/* Detalhe da tarefa */
+.bl-detail-card {
+  margin-top: 32px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 28px 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.bl-detail-body {
+  font-size: 17px;
+  line-height: 1.7;
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+.bl-detail-body b {
+  font-weight: 700;
+}
+
+.bl-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 14.5px;
+  color: var(--muted);
+}
+.bl-detail-meta strong {
+  color: var(--fg);
+}
+
+/* 404 genérico */
+.bl-404 {
+  padding-block: 80px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.bl-404 h1 {
+  font-size: clamp(48px, 10vw, 84px);
+  font-weight: 800;
+  color: var(--accent);
+}
+.bl-404 p {
+  font-size: 18px;
+  color: var(--muted);
+  max-width: 44ch;
+}
+.bl-404 a {
+  margin-top: 10px;
+  display: inline-block;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--hero-fg);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (max-width: 760px) {
+  .bl-detail-card {
+    padding: 20px 18px;
+  }
+}

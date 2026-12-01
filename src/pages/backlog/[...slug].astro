@@ -1,0 +1,285 @@
+---
+import BacklogLayout from '../../layouts/BacklogLayout.astro';
+import { carregarBacklog } from '../../backlog/loader';
+import {
+  CLASSE_STATUS,
+  ROTULO_STATUS,
+  dataBr,
+  inlineHtml,
+  textoPuro,
+  type Backlog,
+  type Tarefa,
+} from '../../backlog/parser';
+import { url } from '../../utils';
+
+export function getStaticPaths() {
+  const { backlog, disponivel } = carregarBacklog();
+  if (!disponivel) return [];
+
+  const rotas: Array<{
+    params: { slug: string | undefined };
+    props:
+      | { modo: 'indice'; backlog: Backlog }
+      | { modo: 'detalhe'; tarefa: Tarefa; anterior: Tarefa | null; proxima: Tarefa | null };
+  }> = [
+    { params: { slug: undefined }, props: { modo: 'indice', backlog } },
+  ];
+
+  backlog.tarefas.forEach((tarefa, idx) => {
+    rotas.push({
+      params: { slug: tarefa.slug },
+      props: {
+        modo: 'detalhe',
+        tarefa,
+        anterior: idx > 0 ? backlog.tarefas[idx - 1] : null,
+        proxima: idx < backlog.tarefas.length - 1 ? backlog.tarefas[idx + 1] : null,
+      },
+    });
+  });
+
+  return rotas;
+}
+
+type Props =
+  | { modo: 'indice'; backlog: Backlog }
+  | { modo: 'detalhe'; tarefa: Tarefa; anterior: Tarefa | null; proxima: Tarefa | null };
+
+const props = Astro.props;
+const totais =
+  props.modo === 'indice'
+    ? {
+        total: props.backlog.tarefas.length,
+        pendentes: props.backlog.tarefas.filter((t) => t.status === 'pendente').length,
+        pausados: props.backlog.tarefas.filter((t) => t.status === 'pausado').length,
+        concluidos: props.backlog.tarefas.filter((t) => t.status === 'concluido').length,
+      }
+    : null;
+---
+
+{props.modo === 'indice' && totais ? (
+  <BacklogLayout titulo={`${props.backlog.titulo} · Índice`}>
+    <header class="hero">
+      <div class="wrap">
+        <a class="back" href={url()}>&larr; Releases do VMais</a>
+        <p class="eyebrow">VMais · Controle interno (local)</p>
+        <h1>{props.backlog.titulo.replace(/^VMais\s*[—–-]\s*/i, '')}</h1>
+        {props.backlog.introducao.length > 0 && (
+          <p class="lede" set:html={inlineHtml(props.backlog.introducao[0])} />
+        )}
+        <dl class="meta" style="margin:0">
+          <div><dt>Pendentes</dt><dd>{totais.pendentes}</dd></div>
+          <div><dt>Pausados / Adiados</dt><dd>{totais.pausados}</dd></div>
+          <div><dt>Concluídos</dt><dd>{totais.concluidos}</dd></div>
+          {props.backlog.proximoCodigo && (
+            <div><dt>Próximo código</dt><dd>{props.backlog.proximoCodigo}</dd></div>
+          )}
+        </dl>
+        <div class="legend" role="group" aria-label="Legenda de status">
+          <span>Status:</span>
+          <span class="pill pend">Pendente</span>
+          <span class="pill warn">Pausado / adiado</span>
+          <span class="pill ok">Concluído</span>
+        </div>
+      </div>
+    </header>
+
+    {props.backlog.grupos.length > 0 && (
+      <nav class="toc" aria-label="Grupos do backlog">
+        <div class="wrap">
+          {props.backlog.grupos.map((g) => (
+            <a href={`#${g.id}`}>{g.titulo}</a>
+          ))}
+        </div>
+      </nav>
+    )}
+
+    <main class="wrap">
+      <div class="bl-toolbar" role="search">
+        <input
+          id="bl-search"
+          class="bl-search"
+          type="search"
+          placeholder="Buscar por código (BL-001), tela, tabela ou palavra-chave..."
+          autocomplete="off"
+        />
+        <div class="bl-filters" role="group" aria-label="Filtrar por status">
+          <button type="button" class="bl-filter" data-filter="todos" aria-pressed="true">
+            Todos ({totais.total})
+          </button>
+          <button type="button" class="bl-filter" data-filter="pendente" aria-pressed="false">
+            Pendentes ({totais.pendentes})
+          </button>
+          <button type="button" class="bl-filter" data-filter="pausado" aria-pressed="false">
+            Pausados ({totais.pausados})
+          </button>
+          <button type="button" class="bl-filter" data-filter="concluido" aria-pressed="false">
+            Concluídos ({totais.concluidos})
+          </button>
+        </div>
+        <div id="bl-count" class="bl-count" aria-live="polite">
+          Exibindo {totais.total} de {totais.total} tarefas
+        </div>
+      </div>
+
+      {props.backlog.grupos.map((grupo, idx) => (
+        <section class="block bl-group" id={grupo.id}>
+          <div class="sec-head">
+            <span class="n">{String(idx + 1).padStart(2, '0')}</span>
+            <h2>{grupo.titulo}</h2>
+          </div>
+
+          {grupo.texto.map((p) => (
+            <div class="info" style="margin-bottom: 20px;">
+              <p set:html={inlineHtml(p)} />
+            </div>
+          ))}
+
+          {grupo.subgrupos.map((sub) => (
+            <div class="bl-subgroup">
+              {sub.titulo && (
+                <div class="bl-subgroup-head">
+                  <h3>{sub.titulo}</h3>
+                  <span>{sub.tarefas.length} {sub.tarefas.length === 1 ? 'item' : 'itens'}</span>
+                </div>
+              )}
+
+              <ul class="bl-list">
+                {sub.tarefas.map((t) => {
+                  const resumo = textoPuro(t.descricao);
+                  const busca = `${t.codigo ?? ''} ${textoPuro(t.titulo)} ${resumo} ${t.grupo} ${t.subgrupo ?? ''} ${t.versao ?? ''}`.toLowerCase();
+                  return (
+                    <li class="bl-item" data-status={t.status} data-search={busca}>
+                      <a class="bl-card" href={url(`backlog/${encodeURIComponent(t.slug)}`)}>
+                        <span class="bl-card-top">
+                          {t.codigo && <span class="bl-code">{t.codigo}</span>}
+                          <span class={`pill ${CLASSE_STATUS[t.status]}`}>
+                            {ROTULO_STATUS[t.status]}
+                          </span>
+                          {t.versao && <span class="bl-code">{t.versao}</span>}
+                        </span>
+                        <span class="bl-title" set:html={inlineHtml(t.titulo)} />
+                        {resumo && <span class="bl-excerpt">{resumo}</span>}
+                        {(t.adicionado || t.concluido) && (
+                          <span class="bl-meta-line">
+                            {t.adicionado && <span>Adicionado em {dataBr(t.adicionado)}</span>}
+                            {t.concluido && <span>Concluído em {dataBr(t.concluido)}</span>}
+                          </span>
+                        )}
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </section>
+      ))}
+
+      <div id="bl-empty" class="bl-empty" hidden>
+        Nenhuma tarefa encontrada com esse filtro.
+      </div>
+    </main>
+
+    <script is:inline>
+      (() => {
+        const input = document.getElementById('bl-search');
+        const buttons = Array.from(document.querySelectorAll('.bl-filter'));
+        const items = Array.from(document.querySelectorAll('.bl-item'));
+        const subgroups = Array.from(document.querySelectorAll('.bl-subgroup'));
+        const groups = Array.from(document.querySelectorAll('.bl-group'));
+        const countEl = document.getElementById('bl-count');
+        const emptyEl = document.getElementById('bl-empty');
+        const total = items.length;
+        let filtro = 'todos';
+
+        function aplicar() {
+          const termo = (input.value || '').trim().toLowerCase();
+          let visiveis = 0;
+
+          for (const li of items) {
+            const okStatus = filtro === 'todos' || li.dataset.status === filtro;
+            const okTexto = !termo || (li.dataset.search || '').includes(termo);
+            const mostrar = okStatus && okTexto;
+            li.hidden = !mostrar;
+            if (mostrar) visiveis++;
+          }
+
+          for (const sg of subgroups) {
+            const tem = sg.querySelector('.bl-item:not([hidden])') !== null;
+            sg.hidden = !tem;
+          }
+
+          for (const g of groups) {
+            const tem = g.querySelector('.bl-item:not([hidden])') !== null;
+            g.hidden = !tem;
+          }
+
+          countEl.textContent = `Exibindo ${visiveis} de ${total} tarefas`;
+          emptyEl.hidden = visiveis > 0;
+        }
+
+        input.addEventListener('input', aplicar);
+        for (const btn of buttons) {
+          btn.addEventListener('click', () => {
+            filtro = btn.dataset.filter || 'todos';
+            for (const b of buttons) b.setAttribute('aria-pressed', String(b === btn));
+            aplicar();
+          });
+        }
+      })();
+    </script>
+  </BacklogLayout>
+) : (
+  <BacklogLayout titulo={`${props.tarefa.codigo ? `${props.tarefa.codigo} · ` : ''}${textoPuro(props.tarefa.titulo)} · Backlog`}>
+    <header class="hero short">
+      <div class="wrap">
+        <a class="back" href={url('backlog')}>&larr; Voltar ao índice do Backlog</a>
+        <p class="eyebrow">
+          {props.tarefa.grupo}{props.tarefa.subgrupo ? ` · ${props.tarefa.subgrupo}` : ''}
+        </p>
+        <div class="bl-card-top">
+          {props.tarefa.codigo && <span class="bl-code">{props.tarefa.codigo}</span>}
+          <span class={`pill ${CLASSE_STATUS[props.tarefa.status]}`}>
+            {ROTULO_STATUS[props.tarefa.status]}
+          </span>
+          {props.tarefa.versao && <span class="bl-code">{props.tarefa.versao}</span>}
+        </div>
+        <h1 set:html={inlineHtml(props.tarefa.titulo)} />
+      </div>
+    </header>
+
+    <main class="wrap">
+      <article class="bl-detail-card">
+        <div class="bl-detail-body" set:html={inlineHtml(props.tarefa.descricao || 'Sem descrição detalhada.')} />
+
+        <div class="bl-detail-meta">
+          <span><strong>Grupo:</strong> {props.tarefa.grupo}</span>
+          {props.tarefa.subgrupo && <span><strong>Categoria:</strong> {props.tarefa.subgrupo}</span>}
+          {props.tarefa.adicionado && <span><strong>Adicionado em:</strong> {dataBr(props.tarefa.adicionado)}</span>}
+          {props.tarefa.concluido && <span><strong>Concluído em:</strong> {dataBr(props.tarefa.concluido)}</span>}
+          {props.tarefa.versao && <span><strong>Versão:</strong> {props.tarefa.versao}</span>}
+        </div>
+      </article>
+
+      <nav class="pager" aria-label="Navegação entre tarefas">
+        {props.anterior && (
+          <a href={url(`backlog/${encodeURIComponent(props.anterior.slug)}`)}>
+            <small>&larr; Anterior</small>
+            <strong>
+              {props.anterior.codigo ? `${props.anterior.codigo} — ` : ''}{textoPuro(props.anterior.titulo).slice(0, 48)}
+            </strong>
+          </a>
+        )}
+        <a class="all" href={url('backlog')}>Índice do Backlog</a>
+        {props.proxima && (
+          <a class="next" href={url(`backlog/${encodeURIComponent(props.proxima.slug)}`)}>
+            <small>Próxima &rarr;</small>
+            <strong>
+              {props.proxima.codigo ? `${props.proxima.codigo} — ` : ''}{textoPuro(props.proxima.titulo).slice(0, 48)}
+            </strong>
+          </a>
+        )}
+      </nav>
+    </main>
+  </BacklogLayout>
+)}
