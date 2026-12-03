@@ -1,6 +1,6 @@
 ---
 import '../styles/release.css';
-import { formatarData, temaHtml, url, type Secao } from '../utils';
+import { formatarData, temaHtml, temaItens, url, type Secao } from '../utils';
 
 interface Props {
   titulo: string;
@@ -15,6 +15,7 @@ interface Props {
 
 const { titulo, indice = false, versao = '', banco, data, tema = '', secoes = [] } = Astro.props;
 const dataFormatada = data ? formatarData(data) : '';
+const itensTema = tema ? temaItens(tema) : [];
 ---
 <!doctype html>
 <html lang="pt-BR">
@@ -45,7 +46,13 @@ const dataFormatada = data ? formatarData(data) : '';
           <a class="back" href={url()}>&larr; Todas as versões</a>
           <p class="eyebrow">VMais · Notas da versão</p>
           <h1>Release {versao}</h1>
-          <p class="lede" set:html={temaHtml(tema)} />
+          {itensTema.length > 1 ? (
+            <ul class="lede-list">
+              {itensTema.map((item) => <li set:html={temaHtml(item)} />)}
+            </ul>
+          ) : (
+            <p class="lede" set:html={temaHtml(tema)} />
+          )}
           <dl class="meta" style="margin:0">
             <div><dt>Versão do sistema</dt><dd>{versao}</dd></div>
             <div><dt>Banco de dados</dt><dd>versão {banco}</dd></div>

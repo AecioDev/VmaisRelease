@@ -174,5 +174,19 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-
 footer { text-align: center; }
 footer .dev { margin-top: 8px; font-weight: 600; color: var(--fg); }
 
-/* espaço entre caixas de destaque consecutivas */
+/* espaço entre caixas de destaque, parágrafos e listas dentro de uma seção */
 .info + .info, .info + .note, .note + .info, .note + .note { margin-top: 14px; }
+section.block > p + *,
+section.block > .fix-list + *,
+section.block > .scroll + *,
+section.block > .groups + *,
+section.block > .info + *,
+section.block > .note + * { margin-top: 16px; }
+
+/* subtítulo da capa em lista de destaques */
+.hero .lede-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; font-size: 18px; line-height: 1.48; color: var(--hero-muted); max-width: 72ch; }
+.hero .lede-list li { position: relative; padding-left: 20px; }
+.hero .lede-list li::before { content: ""; position: absolute; left: 2px; top: 0.62em; width: 7px; height: 7px; border-radius: 50%; background: var(--hero-accent); }
+.hero .lede-list b { color: var(--hero-fg); }
+.hero code { background: rgba(141, 178, 240, 0.14); color: var(--hero-fg); }
+@media (max-width: 760px) { .hero .lede-list { font-size: 16.5px; } }

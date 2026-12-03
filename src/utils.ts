@@ -14,13 +14,44 @@ export function formatarData(data: Date): string {
   return `${d}/${m}/${data.getUTCFullYear()}`;
 }
 
-/** Texto do tema: escapa o HTML e converte **negrito** em <b>. */
+/** Texto do tema: escapa o HTML e converte **negrito** em <b> e `código` em <code>. */
 export function temaHtml(tema: string): string {
-  return tema
+  const codigos: string[] = [];
+  const comPlaceholders = tema.replace(/`([^`]+)`/g, (_, c) => {
+    const esc = String(c)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+    codigos.push(`<code>${esc}</code>`);
+    return `\u0000${codigos.length - 1}\u0000`;
+  });
+  return comPlaceholders
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+    .replace(/\u0000(\d+)\u0000/g, (_, i) => codigos[Number(i)]);
+}
+
+/** Quebra o tema em itens quando separado por `;` fora de parênteses. */
+export function temaItens(tema: string): string[] {
+  const itens: string[] = [];
+  let atual = '';
+  let nivel = 0;
+  for (const ch of tema) {
+    if (ch === '(') nivel++;
+    else if (ch === ')' && nivel > 0) nivel--;
+    if (ch === ';' && nivel === 0) {
+      const limpo = atual.trim();
+      if (limpo) itens.push(limpo);
+      atual = '';
+    } else {
+      atual += ch;
+    }
+  }
+  const ultimo = atual.trim().replace(/\.$/, '');
+  if (ultimo) itens.push(ultimo);
+  return itens;
 }
 
 const partes = (v: string) => v.split('.').map((n) => Number(n) || 0);
